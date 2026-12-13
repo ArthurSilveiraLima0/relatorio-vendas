@@ -9,6 +9,7 @@ import pandas as pd
 from openpyxl.styles import Alignment, Font
 
 NUM_MESES_ESPERADOS = 12
+LIMITE_RANKING = 10
 
 
 class LinhaInvalida(NamedTuple):
@@ -175,7 +176,7 @@ def consolidar_vendas(pasta: Path) -> tuple[dict[str, tuple[str, int]], list[Lin
     return totais, todas_linhas_invalidas, avisos
 
 
-def gerar_ranking(totais: dict[str, tuple[str, int]], limite: int = 10) -> list[tuple[int, str, int]]:
+def gerar_ranking(totais: dict[str, tuple[str, int]], limite: int = LIMITE_RANKING) -> list[tuple[int, str, int]]:
     """
     Gera ranking dos produtos mais vendidos.
 
