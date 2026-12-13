@@ -152,6 +152,22 @@ class TestLerPlanilha:
             ler_planilha(caminho)
         caminho.unlink()
 
+    def test_rejeita_produto_vazio_ou_nan(self) -> None:
+        caminho = self._criar_planilha_temp(
+            [
+                {"Produto": "Camiseta", "Quantidade": 10},
+                {"Produto": "", "Quantidade": 5},
+                {"Produto": None, "Quantidade": 3},
+                {"Produto": float("nan"), "Quantidade": 2},
+            ]
+        )
+        dados, invalidos = ler_planilha(caminho)
+        assert len(dados) == 1
+        assert len(invalidos) == 3
+        for inv in invalidos:
+            assert inv.motivo == "Produto vazio"
+        caminho.unlink()
+
 
 class TestConsolidarVendas:
     def _criar_pasta_com_planilhas(self, planilhas: list[list[dict]]) -> Path:

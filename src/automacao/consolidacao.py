@@ -85,11 +85,11 @@ def ler_planilha(caminho: Path) -> tuple[list[tuple[str, int]], list[LinhaInvali
     linhas_invalidas: list[LinhaInvalida] = []
 
     for idx, row in df.iterrows():
-        produto_raw = str(row["Produto"]).strip()
         qtd_raw = row["Quantidade"]
 
         eh_valido, qtd, motivo = validar_quantidade(qtd_raw)
         if not eh_valido:
+            produto_raw = str(row["Produto"]).strip() if not pd.isna(row["Produto"]) else ""
             linhas_invalidas.append(
                 LinhaInvalida(
                     arquivo=caminho.name,
@@ -97,6 +97,31 @@ def ler_planilha(caminho: Path) -> tuple[list[tuple[str, int]], list[LinhaInvali
                     produto=produto_raw,
                     quantidade=str(qtd_raw),
                     motivo=motivo,
+                )
+            )
+            continue
+
+        if pd.isna(row["Produto"]):
+            linhas_invalidas.append(
+                LinhaInvalida(
+                    arquivo=caminho.name,
+                    linha=idx + 2,
+                    produto="",
+                    quantidade=str(qtd_raw),
+                    motivo="Produto vazio",
+                )
+            )
+            continue
+
+        produto_raw = str(row["Produto"]).strip()
+        if produto_raw == "":
+            linhas_invalidas.append(
+                LinhaInvalida(
+                    arquivo=caminho.name,
+                    linha=idx + 2,
+                    produto="",
+                    quantidade=str(qtd_raw),
+                    motivo="Produto vazio",
                 )
             )
             continue
