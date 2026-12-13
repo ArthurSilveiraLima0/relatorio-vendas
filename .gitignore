@@ -12,7 +12,6 @@ env/
 
 # uv
 # Dados de exemplo (gerados)
-dados_exemplo/
 relatorio.xlsx
 # IDE
 .vscode/

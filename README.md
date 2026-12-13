@@ -73,7 +73,7 @@ scripts/
   gerar_dados_exemplo.py  # Gera 12 planilhas fictícias em dados_exemplo/
 tests/
   test_consolidacao.py    # Testes com pytest
-dados_exemplo/            # Gerado pelo script (não versionado)
+dados_exemplo/            # Planilhas fictícias de exemplo (geradas pelo script)
 ```
 
 ## Testes
