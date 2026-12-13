@@ -1,5 +1,7 @@
 # Relatório de Vendas Consolidado
 
+![CI](https://github.com/ArthurSilveiraLima0/relatorio-vendas/actions/workflows/ci.yml/badge.svg)
+
 > Consolida 12 planilhas mensais de vendas em um relatório único com totais por produto e ranking dos 10 mais vendidos.
 
 ## O problema
@@ -24,6 +26,8 @@ Saída esperada:
 ```
 Relatório gerado com sucesso: relatorio.xlsx
 ```
+
+![Aba Top 10 do relatório consolidado mostrando ranking dos 10 produtos mais vendidos com posição, nome do produto e quantidade total](docs/exemplo.png)
 
 O arquivo `relatorio.xlsx` terá:
 - **Totais**: todos os produtos com quantidade total (ordenados alfabeticamente)
