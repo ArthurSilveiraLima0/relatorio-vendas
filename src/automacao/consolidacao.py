@@ -165,8 +165,8 @@ def consolidar_vendas(pasta: Path) -> tuple[dict[str, int], list[LinhaInvalida],
             for prod, qtd in dados:
                 totais[prod] = totais.get(prod, 0) + qtd
             todas_linhas_invalidas.extend(invalidos)
-        except Exception as e:
-            avisos.append(f"Erro ao processar {arquivo.name}: {e}")
+        except (ValueError, KeyError, PermissionError, OSError, pd.errors.EmptyDataError) as e:
+            avisos.append(f"Erro ao processar {arquivo.name} ({type(e).__name__}): {e}")
 
     return totais, todas_linhas_invalidas, avisos
 
