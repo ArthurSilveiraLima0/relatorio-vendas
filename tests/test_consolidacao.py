@@ -109,7 +109,7 @@ class TestLerPlanilha:
             ]
         )
         dados, invalidos = ler_planilha(caminho)
-        assert dados == [("camiseta", 10), ("calça", 4)]
+        assert dados == [("camiseta", "Camiseta", 10), ("calça", "Calça", 4)]
         assert invalidos == []
         caminho.unlink()
 
@@ -121,7 +121,7 @@ class TestLerPlanilha:
             ]
         )
         dados, _ = ler_planilha(caminho)
-        assert dados == [("camiseta", 5), ("camiseta", 3)]
+        assert dados == [("camiseta", "Camiseta", 5), ("camiseta", "CAMISETA", 3)]
         caminho.unlink()
 
     def test_registra_linhas_invalidas(self) -> None:
@@ -185,7 +185,7 @@ class TestConsolidarVendas:
             ]
         )
         totais, invalidos, _avisos = consolidar_vendas(pasta)
-        assert totais["camiseta"] == 17
+        assert totais["camiseta"] == ("Camiseta", 17)
         assert invalidos == []
         # limpar
         for f in pasta.glob("*.xlsx"):
@@ -200,9 +200,9 @@ class TestConsolidarVendas:
             ]
         )
         totais, _, _ = consolidar_vendas(pasta)
-        assert totais["camiseta"] == 10
-        assert totais["calça"] == 4
-        assert totais["boné"] == 12
+        assert totais["camiseta"] == ("Camiseta", 10)
+        assert totais["calça"] == ("Calça", 4)
+        assert totais["boné"] == ("Boné", 12)
         for f in pasta.glob("*.xlsx"):
             f.unlink()
         pasta.rmdir()
@@ -235,31 +235,31 @@ class TestConsolidarVendas:
 
 class TestGerarRanking:
     def test_ordem_decrescente_quantidade(self) -> None:
-        totais = {"camiseta": 17, "boné": 12, "calça": 4}
+        totais = {"camiseta": ("Camiseta", 17), "boné": ("Boné", 12), "calça": ("Calça", 4)}
         ranking = gerar_ranking(totais)
         assert ranking == [
-            (1, "camiseta", 17),
-            (2, "boné", 12),
-            (3, "calça", 4),
+            (1, "Camiseta", 17),
+            (2, "Boné", 12),
+            (3, "Calça", 4),
         ]
 
     def test_limite_top_10(self) -> None:
-        totais = {f"prod{i}": 100 - i for i in range(15)}
+        totais = {f"prod{i}": (f"Prod{i}", 100 - i) for i in range(15)}
         ranking = gerar_ranking(totais, limite=10)
         assert len(ranking) == 10
         assert ranking[0][0] == 1
         assert ranking[-1][0] == 10
 
     def test_empate_ordem_alfabetica(self) -> None:
-        totais = {"camiseta": 10, "boné": 10, "calça": 5}
+        totais = {"camiseta": ("Camiseta", 10), "boné": ("Boné", 10), "calça": ("Calça", 5)}
         ranking = gerar_ranking(totais)
-        # boné vem antes de camiseta alfabeticamente
-        assert ranking[0] == (1, "boné", 10)
-        assert ranking[1] == (2, "camiseta", 10)
-        assert ranking[2] == (3, "calça", 5)
+        # boné vem antes de camiseta alfabeticamente (pelo nome normalizado)
+        assert ranking[0] == (1, "Boné", 10)
+        assert ranking[1] == (2, "Camiseta", 10)
+        assert ranking[2] == (3, "Calça", 5)
 
     def test_menos_de_10_produtos(self) -> None:
-        totais = {"camiseta": 10, "calça": 5}
+        totais = {"camiseta": ("Camiseta", 10), "calça": ("Calça", 5)}
         ranking = gerar_ranking(totais)
         assert len(ranking) == 2
 
@@ -269,8 +269,8 @@ class TestEscreverRelatorio:
         with tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False) as f:
             saida = Path(f.name)
 
-        totais = {"camiseta": 17, "boné": 12, "calça": 4}
-        ranking = [(1, "camiseta", 17), (2, "boné", 12), (3, "calça", 4)]
+        totais = {"camiseta": ("Camiseta", 17), "boné": ("Boné", 12), "calça": ("Calça", 4)}
+        ranking = [(1, "Camiseta", 17), (2, "Boné", 12), (3, "Calça", 4)]
         escrever_relatorio(totais, ranking, [], [], saida)
 
         xl = pd.ExcelFile(saida)
@@ -297,8 +297,8 @@ class TestEscreverRelatorio:
         ]
         avisos = ["Arquivo vendas_fev.xlsx não encontrado"]
 
-        totais = {"camiseta": 10}
-        ranking = [(1, "camiseta", 10)]
+        totais = {"camiseta": ("Camiseta", 10)}
+        ranking = [(1, "Camiseta", 10)]
         escrever_relatorio(totais, ranking, linhas_invalidas, avisos, saida)
 
         xl = pd.ExcelFile(saida)
