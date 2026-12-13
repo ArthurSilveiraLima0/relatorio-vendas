@@ -35,9 +35,7 @@ def validar_quantidade(valor: object) -> tuple[bool, int | None, str]:
     Returns:
         (eh_valido, quantidade, mensagem_erro)
     """
-    if pd.isna(valor):
-        return False, None, "Quantidade vazia"
-    if isinstance(valor, str) and valor.strip() == "":
+    if pd.isna(valor) or (isinstance(valor, str) and valor.strip() == ""):
         return False, None, "Quantidade vazia"
 
     try:
@@ -46,10 +44,7 @@ def validar_quantidade(valor: object) -> tuple[bool, int | None, str]:
                 return False, None, f"Quantidade não inteira: {valor!r}"
             qtd = int(valor)
         elif isinstance(valor, str):
-            try:
-                fval = float(valor)
-            except ValueError:
-                return False, None, f"Quantidade não numérica: {valor!r}"
+            fval = float(valor)
             if not fval.is_integer():
                 return False, None, f"Quantidade não inteira: {valor!r}"
             qtd = int(fval)
@@ -133,7 +128,9 @@ def ler_planilha(caminho: Path) -> tuple[list[tuple[str, str, int]], list[LinhaI
     return dados_validos, linhas_invalidas
 
 
-def consolidar_vendas(pasta: Path) -> tuple[dict[str, tuple[str, int]], list[LinhaInvalida], list[str]]:
+def consolidar_vendas(
+    pasta: Path,
+) -> tuple[dict[str, tuple[str, int]], list[LinhaInvalida], list[str]]:
     """
     Consolida todas as planilhas .xlsx da pasta.
 
@@ -176,7 +173,9 @@ def consolidar_vendas(pasta: Path) -> tuple[dict[str, tuple[str, int]], list[Lin
     return totais, todas_linhas_invalidas, avisos
 
 
-def gerar_ranking(totais: dict[str, tuple[str, int]], limite: int = LIMITE_RANKING) -> list[tuple[int, str, int]]:
+def gerar_ranking(
+    totais: dict[str, tuple[str, int]], limite: int = LIMITE_RANKING
+) -> list[tuple[int, str, int]]:
     """
     Gera ranking dos produtos mais vendidos.
 

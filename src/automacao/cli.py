@@ -46,7 +46,8 @@ def main(args: list[str] | None = None) -> int:
         return 1
 
     if saida.suffix.lower() != ".xlsx":
-        print(f"Erro: arquivo de saída deve ter extensão .xlsx (recebido: {saida.suffix})", file=sys.stderr)  # noqa: T201
+        msg = f"Erro: arquivo de saída deve ter extensão .xlsx (recebido: {saida.suffix})"
+        print(msg, file=sys.stderr)  # noqa: T201
         return 1
 
     if not saida.parent.exists():

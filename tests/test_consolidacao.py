@@ -12,11 +12,21 @@ from automacao.consolidacao import (
     LinhaInvalida,
     consolidar_vendas,
     escrever_relatorio,
+    executar_consolidacao,
     gerar_ranking,
     ler_planilha,
     normalizar_nome_produto,
     validar_quantidade,
 )
+
+
+def _criar_pasta_com_planilhas(planilhas: list[list[dict]]) -> Path:
+    """Cria pasta temporária com planilhas para testes."""
+    pasta = Path(tempfile.mkdtemp())
+    for i, dados in enumerate(planilhas):
+        df = pd.DataFrame(dados)
+        df.to_excel(pasta / f"vendas_{i}.xlsx", index=False)
+    return pasta
 
 
 class TestNormalizarNomeProduto:
@@ -307,3 +317,72 @@ class TestEscreverRelatorio:
         df_alertas = pd.read_excel(saida, sheet_name="Alertas")
         assert len(df_alertas) == 2  # 1 aviso geral + 1 linha inválida
         saida.unlink()
+
+
+class TestConsolidarVendasExtra:
+    """Testes adicionais para consolidação."""
+
+    def test_avisa_e_processa_13_arquivos(self) -> None:
+        """Deve avisar sobre 13 arquivos mas processar todos."""
+        pasta = _criar_pasta_com_planilhas(
+            [[{"Produto": "Prod", "Quantidade": 1}] for _ in range(13)]
+        )
+        totais, _, avisos = consolidar_vendas(pasta)
+        assert any("12 arquivos" in a for a in avisos)
+        assert totais["prod"] == ("Prod", 13)
+        for f in pasta.glob("*.xlsx"):
+            f.unlink()
+        pasta.rmdir()
+
+    def test_nome_original_preservado_na_saida(self) -> None:
+        """Nome original (primeira ocorrência) deve ser preservado no consolidado."""
+        pasta = _criar_pasta_com_planilhas(
+            [
+                [{"Produto": "CAMISETA", "Quantidade": 10}],  # primeira ocorrência
+                [{"Produto": "camiseta", "Quantidade": 5}],  # mesma normalizada
+            ]
+        )
+        totais, _, _ = consolidar_vendas(pasta)
+        # Deve usar o nome da primeira ocorrência
+        assert totais["camiseta"] == ("CAMISETA", 15)
+        for f in pasta.glob("*.xlsx"):
+            f.unlink()
+        pasta.rmdir()
+
+    def test_desempate_com_nomes_caixas_diferentes(self) -> None:
+        """Desempate deve usar nome normalizado, mas exibir original."""
+        totais = {
+            "produto_a": ("Produto A", 10),
+            "produto_b": ("Produto B", 10),
+        }
+        ranking = gerar_ranking(totais)
+        # produto_a vem antes de produto_b alfabeticamente (normalizado)
+        assert ranking[0] == (1, "Produto A", 10)
+        assert ranking[1] == (2, "Produto B", 10)
+
+
+class TestExecutarConsolidacaoE2E:
+    """Teste ponta a ponta da função principal."""
+
+    def test_executar_consolidacao_gera_relatorio_valido(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pasta = Path(tmpdir) / "entrada"
+            pasta.mkdir()
+            saida = Path(tmpdir) / "saida.xlsx"
+
+            # Criar 12 arquivos mínimos
+            for i in range(12):
+                df = pd.DataFrame([{"Produto": "Teste", "Quantidade": 1}])
+                df.to_excel(pasta / f"vendas_{i}.xlsx", index=False)
+
+            executar_consolidacao(pasta, saida)
+
+            assert saida.exists()
+            xl = pd.ExcelFile(saida)
+            assert "Totais" in xl.sheet_names
+            assert "Top 10" in xl.sheet_names
+
+            df_totais = pd.read_excel(saida, sheet_name="Totais")
+            assert len(df_totais) == 1
+            assert df_totais.iloc[0]["Produto"] == "Teste"
+            assert df_totais.iloc[0]["Quantidade total"] == 12
